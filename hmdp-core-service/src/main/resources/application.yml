@@ -12,7 +12,7 @@ spring:
   data:
     redis:
       database: 0
-      host: 127.0.0.1
+      host: 192.168.230.132
       port: 6379
   mvc:
     pathmatch:
@@ -26,7 +26,7 @@ spring:
     generator:
       WRITE_NUMBERS_AS_STRINGS: true
   kafka:
-    bootstrap-servers: localhost:9092
+    bootstrap-servers: 192.168.230.132:9092
     producer:
       acks: all
       retries: 5
