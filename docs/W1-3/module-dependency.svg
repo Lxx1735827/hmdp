@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1680" height="990" viewBox="0 0 1680 990" role="img" aria-labelledby="title desc">
+  <title id="title">hmdp-plus 模块依赖图</title>
+  <desc id="desc">hmdp-core-service 依赖 sharding、id generator、MQ、Redis、Redisson 与 parameter，除 parameter 外的框架模块共同依赖 hmdp-common。</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L10,5 L0,10 z" fill="#425466"/>
+    </marker>
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="130%">
+      <feDropShadow dx="0" dy="3" stdDeviation="5" flood-color="#1d2733" flood-opacity="0.10"/>
+    </filter>
+  </defs>
+
+  <rect width="1680" height="990" fill="#f6f8fb"/>
+  <rect x="28" y="24" width="1624" height="942" rx="8" fill="#ffffff" stroke="#dbe2ea"/>
+
+  <text x="72" y="72" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="30" font-weight="700" fill="#17222e">hmdp-plus 模块依赖图</text>
+  <text x="72" y="103" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="15" fill="#566779">实线箭头：使用者 → 被依赖者　｜　依赖来自 Maven 直接声明；聚合子模块关系见 docs/module-dependency.md</text>
+
+  <rect x="520" y="140" width="640" height="130" rx="8" fill="#fff1eb" stroke="#e46f45" stroke-width="2" filter="url(#shadow)"/>
+  <text x="840" y="180" text-anchor="middle" font-family="Consolas, Microsoft YaHei, monospace" font-size="24" font-weight="700" fill="#8e3518">hmdp-core-service</text>
+  <text x="840" y="211" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="16" font-weight="600" fill="#71351f">Spring Boot 可执行业务服务</text>
+  <text x="840" y="238" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="14" fill="#71351f">用户 / 店铺 / 博客 / 优惠券秒杀业务编排</text>
+  <text x="840" y="258" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="13" fill="#8a5947">Controller · Service · Mapper · 配置与装配</text>
+
+  <g stroke="#425466" stroke-width="1.8" fill="none" marker-end="url(#arrow)" opacity="0.82">
+    <path d="M600,270 C600,315 170,305 170,360"/>
+    <path d="M675,270 C675,315 440,305 440,360"/>
+    <path d="M790,270 C790,315 705,305 705,360"/>
+    <path d="M890,270 C890,315 965,305 965,360"/>
+    <path d="M1000,270 C1000,315 1230,305 1230,360"/>
+    <path d="M1080,270 C1080,315 1505,305 1505,360"/>
+  </g>
+
+  <rect x="50" y="360" width="240" height="170" rx="8" fill="#edf5ff" stroke="#4d86c6" stroke-width="1.7" filter="url(#shadow)"/>
+  <text x="170" y="393" text-anchor="middle" font-family="Consolas, Microsoft YaHei, monospace" font-size="18" font-weight="700" fill="#204f82">hmdp-sharding</text>
+  <text x="170" y="423" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="14" font-weight="600" fill="#204f82">分库分表基础设施</text>
+  <text x="170" y="450" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="13" fill="#405b74">ShardingSphere JDBC 接入</text>
+  <text x="170" y="474" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="13" fill="#405b74">SnakeYAML 兼容补丁</text>
+  <text x="170" y="503" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="12" fill="#6b7c8c">规则配置在 core-service</text>
+
+  <rect x="320" y="360" width="240" height="170" rx="8" fill="#eef9f5" stroke="#2f9273" stroke-width="1.7" filter="url(#shadow)"/>
+  <text x="440" y="393" text-anchor="middle" font-family="Consolas, Microsoft YaHei, monospace" font-size="18" font-weight="700" fill="#17634c">hmdp-id-generator</text>
+  <text x="440" y="423" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="14" font-weight="600" fill="#17634c">分布式 ID 框架</text>
+  <text x="440" y="450" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="13" fill="#375f54">Redis + Lua 分配机器位</text>
+  <text x="440" y="474" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="13" fill="#375f54">Snowflake 雪花算法</text>
+  <text x="440" y="503" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="12" fill="#5f776f">自动配置生成器 Bean</text>
+
+  <rect x="590" y="360" width="230" height="170" rx="8" fill="#eef8fb" stroke="#3c8fa8" stroke-width="1.7" filter="url(#shadow)"/>
+  <text x="705" y="393" text-anchor="middle" font-family="Consolas, Microsoft YaHei, monospace" font-size="18" font-weight="700" fill="#185b70">hmdp-mq-framework</text>
+  <text x="705" y="423" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="14" font-weight="600" fill="#185b70">Kafka 消息框架</text>
+  <text x="705" y="450" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="13" fill="#365d69">消息信封 · 生产者 · 消费者</text>
+  <text x="705" y="474" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="13" fill="#365d69">发送 / 批量 / DLQ</text>
+  <text x="705" y="503" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="12" fill="#5e7780">消费前后钩子与失败回调</text>
+
+  <rect x="850" y="360" width="230" height="170" rx="8" fill="#fff7e8" stroke="#c58a20" stroke-width="1.7" filter="url(#shadow)"/>
+  <text x="965" y="393" text-anchor="middle" font-family="Consolas, Microsoft YaHei, monospace" font-size="17" font-weight="700" fill="#855707">hmdp-redis-tool</text>
+  <text x="965" y="423" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="14" font-weight="600" fill="#855707">Redis 访问与限流框架</text>
+  <text x="965" y="450" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="13" fill="#705d38">RedisCache · Key 管理</text>
+  <text x="965" y="474" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="13" fill="#705d38">滑动窗口 · 令牌桶</text>
+  <text x="965" y="503" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="12" fill="#7b6c4e">秒杀访问令牌与限流策略</text>
+
+  <rect x="1110" y="360" width="240" height="170" rx="8" fill="#edf0ff" stroke="#6672c6" stroke-width="1.7" filter="url(#shadow)"/>
+  <text x="1230" y="393" text-anchor="middle" font-family="Consolas, Microsoft YaHei, monospace" font-size="17" font-weight="700" fill="#384494">hmdp-redisson</text>
+  <text x="1230" y="423" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="14" font-weight="600" fill="#384494">Redisson 分布式协调</text>
+  <text x="1230" y="450" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="13" fill="#505a85">分布式锁 · 重复执行限制</text>
+  <text x="1230" y="474" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="13" fill="#505a85">布隆过滤器 · 延迟队列</text>
+  <text x="1230" y="503" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="12" fill="#6e7697">公共 Redisson 自动配置</text>
+
+  <rect x="1380" y="360" width="250" height="170" rx="8" fill="#f4f1e9" stroke="#8d7a4d" stroke-width="1.7" filter="url(#shadow)"/>
+  <text x="1505" y="393" text-anchor="middle" font-family="Consolas, Microsoft YaHei, monospace" font-size="18" font-weight="700" fill="#5f4e27">hmdp-parameter</text>
+  <text x="1505" y="423" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="14" font-weight="600" fill="#5f4e27">跨层参数契约</text>
+  <text x="1505" y="450" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="13" fill="#6a624e">DTO / VO</text>
+  <text x="1505" y="474" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="13" fill="#6a624e">接口输入输出复用</text>
+  <text x="1505" y="503" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="12" fill="#7a725e">无内部模块依赖</text>
+
+  <g stroke="#425466" stroke-width="1.8" fill="none" marker-end="url(#arrow)" opacity="0.72">
+    <path d="M170,530 C170,630 500,650 640,735"/>
+    <path d="M440,530 C440,630 620,650 700,735"/>
+    <path d="M705,530 C705,630 760,655 790,735"/>
+    <path d="M965,530 C965,630 920,655 890,735"/>
+    <path d="M1230,530 C1230,630 1090,650 1000,735"/>
+  </g>
+
+  <rect x="540" y="735" width="600" height="130" rx="8" fill="#eaf6ef" stroke="#3d8a5d" stroke-width="2" filter="url(#shadow)"/>
+  <text x="840" y="776" text-anchor="middle" font-family="Consolas, Microsoft YaHei, monospace" font-size="24" font-weight="700" fill="#245c37">hmdp-common</text>
+  <text x="840" y="807" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="16" font-weight="600" fill="#245c37">共享基础层</text>
+  <text x="840" y="835" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="14" fill="#3f6a50">枚举 · 常量 · 异常 · 日期工具 · Spring 上下文与环境工具</text>
+
+  <text x="840" y="902" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="13" fill="#5e6d7c">除 hmdp-parameter 外，各能力框架均依赖 hmdp-common；hmdp-core-service 通过各框架间接获得公共层。</text>
+  <text x="840" y="928" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="13" fill="#5e6d7c">运行期外部系统：MySQL / ShardingSphere、Redis、Redisson、Kafka。图中只表示仓库内模块依赖。</text>
+
+  <g font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="12" fill="#667787">
+    <line x1="72" y1="956" x2="112" y2="956" stroke="#425466" stroke-width="1.8" marker-end="url(#arrow)"/>
+    <text x="120" y="960">使用者依赖被依赖者</text>
+    <rect x="295" y="947" width="16" height="16" rx="3" fill="#edf5ff" stroke="#4d86c6"/>
+    <text x="320" y="960">数据与存储</text>
+    <rect x="420" y="947" width="16" height="16" rx="3" fill="#eef8fb" stroke="#3c8fa8"/>
+    <text x="445" y="960">消息</text>
+    <rect x="505" y="947" width="16" height="16" rx="3" fill="#fff7e8" stroke="#c58a20"/>
+    <text x="530" y="960">缓存与限流</text>
+    <rect x="625" y="947" width="16" height="16" rx="3" fill="#eef9f5" stroke="#2f9273"/>
+    <text x="650" y="960">标识生成</text>
+    <rect x="735" y="947" width="16" height="16" rx="3" fill="#f4f1e9" stroke="#8d7a4d"/>
+    <text x="760" y="960">参数契约</text>
+  </g>
+</svg>
