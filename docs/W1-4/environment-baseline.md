@@ -1,6 +1,7 @@
 # W1-4 环境基线记录
 
-> 采集时间：2026-11-30 20:07:22 +08:00  
+> 初始采集时间：2026-11-30 20:07:22 +08:00  
+> 最近状态复查：2026-11-30 20:17:19 +08:00  
 > 项目目录：`D:\codex\hmdp-plus`  
 > 宿主机：`Carrie`  
 > 记录范围：仅记录 W1-4 第一阶段的工具链、代码版本和基础设施基线，不包含前后端启动与业务冒烟。  
@@ -8,11 +9,15 @@
 
 ## 结论
 
-**总体状态：部分通过，当前阻塞在 Redis 和 Kafka 连通性。**
+**总体状态：通过。**
 
 - 宿主机、JDK、Maven、Node、npm、Git 和本机 MySQL 已确认可用。
 - MySQL 服务正在运行，`hmdp_0`、`hmdp_1` 两个数据库均存在，各有 23 张表。
 - 虚拟机 `192.168.230.132` 可以 Ping 通，SSH 22 端口可达，Redis 6379 和 Kafka 9092 端口可达。
+- Redis 实测版本为 `7.0.15`，运行模式为 `standalone`。
+- 后端 8085 和前端 5173 当前均在运行。
+
+> 状态说明：20:07 初次采集时 Redis/Kafka 端口不可达；20:17 复查时两者均已恢复。本文保留初始采集结果并记录复查后的实际状态。
 
 ## 宿主机
 
@@ -97,11 +102,12 @@ jdbc:shardingsphere:classpath:shardingsphere.yaml
 | 地址 | `192.168.230.132:6379` |
 | 数据库 | `0` |
 | 密码 | 已配置，未记录 |
-| TCP 连通性 | 失败 |
-| Redis 版本 | 未验证 |
-| 计划目标 | Redis 7（来自 W1-2 计划） |
+| TCP 连通性 | 成功 |
+| Redis 版本 | `7.0.15` |
+| 运行模式 | `standalone` |
+| 服务端系统 | Linux 7.0.0-44-generic x86_64 |
 
-当前无法执行 `AUTH`、`PING` 或 `INFO server`，因此不能确认实际 Redis 版本、是否启动以及监听地址是否正确。
+已通过 `AUTH` 和 `INFO server` 确认 Redis 服务可用。
 
 ## Kafka
 
@@ -111,11 +117,11 @@ jdbc:shardingsphere:classpath:shardingsphere.yaml
 | Producer ACK | `all` |
 | Producer 幂等 | `enable.idempotence=true` |
 | Consumer Group | `create_voucher_order` |
-| TCP 连通性 | 失败 |
+| TCP 连通性 | 成功 |
 | Kafka Broker 版本 | 未验证 |
 | 计划目标 | Kafka KRaft 集群（来自 W1-2 计划） |
 
-当前无法获取 Broker 版本、Topic、分区、消费组或 Kafka Lag。
+当前可以访问 Broker，但宿主机没有 Kafka 命令行工具，且现有 SSH 客户端没有可用凭据，因此未获取 Broker 精确版本、Topic 和消费组信息。
 
 ## 端口与网络检查
 
@@ -126,10 +132,10 @@ jdbc:shardingsphere:classpath:shardingsphere.yaml
 | `192.168.230.132:22` | 可达 | SSH 服务在线 |
 | `192.168.230.132:6379` | 可达 | 连通       |
 | `192.168.230.132:9092` | 可达 | 连通       |
-| `127.0.0.1:8085` | 未监听 | 后端尚未启动   |
-| `127.0.0.1:5173` | 未监听 | 前端尚未启动   |
+| `127.0.0.1:8085` | 监听中 | 后端 Java 进程 |
+| `localhost:5173` | 可达 | 前端 Vite 页面返回 HTTP 200 |
 
-现有 SSH 客户端没有可用的免密凭据，使用常见用户测试均返回 `Permission denied`，因此本次未能进入虚拟机检查 Redis/Kafka 的 systemd 状态和实际版本。
+前端 Vite 监听在 IPv6 地址 `::1:5173`，因此应使用 `http://localhost:5173/` 访问；使用 `http://127.0.0.1:5173/` 会连接失败。
 
 ## 应用配置基线
 
@@ -141,12 +147,11 @@ jdbc:shardingsphere:classpath:shardingsphere.yaml
 | 前端开发端口 | Vite 默认 `5173` |
 | 前端 API 代理 | `/api` -> `http://localhost:8085` |
 
-## 当前阻塞项
+## 后续待办
 
-1. 启动或修复虚拟机上的 Redis，确认 `192.168.230.132:6379` 对宿主机可达，并执行 `PING`。
-2. 启动或修复 Kafka Broker，确认 `192.168.230.132:9092` 可达，并记录 Broker 版本。
-3. 修复 `JAVA_HOME` 未展开的问题，避免 IDE 或脚本使用错误 JDK。
-4. 完成以上项目后，再启动前后端并继续 W1-4 五链路冒烟。
+1. 修复 `JAVA_HOME` 未展开的问题，避免 IDE 或脚本使用错误 JDK。
+2. 如需确认 Kafka 精确 Broker 版本，可在虚拟机执行 `kafka-broker-api-versions.sh`，或在宿主机安装 Kafka CLI。
+3. 继续完成优惠券、秒杀和订单链路冒烟。
 
 ## 复现命令
 
