@@ -14,7 +14,7 @@ import jakarta.servlet.http.HttpSession;
  **/
 public interface IUserService extends IService<User> {
 
-    Result<String> sendCode(String phone, HttpSession session);
+    Result<String> sendCode(String phone, String clientIp, HttpSession session);
 
     Result<String> login(LoginFormDTO loginForm, HttpSession session);
 

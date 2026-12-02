@@ -11,6 +11,7 @@ import org.javaup.service.IUserInfoService;
 import org.javaup.service.IUserService;
 import org.javaup.utils.UserHolder;
 import jakarta.annotation.Resource;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -43,9 +44,12 @@ public class UserController {
      * 发送手机验证码
      */
     @PostMapping("code")
-    public Result<String> sendCode(@RequestParam("phone") String phone, HttpSession session) {
+    public Result<String> sendCode(
+            @RequestParam("phone") String phone,
+            HttpServletRequest request,
+            HttpSession session) {
         // 发送短信验证码并保存验证码
-        return userService.sendCode(phone, session);
+        return userService.sendCode(phone, request.getRemoteAddr(), session);
     }
 
     /**

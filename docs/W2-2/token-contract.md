@@ -3,6 +3,8 @@
 > 契约版本：`W2-2-AUTH-v1`
 >
 > 适用范围：用户登录态认证。本文中的 Token 仅指 `authorization` 请求头中的登录 Token，不包括秒杀业务使用的 `accessToken`。
+>
+> 实施状态：本文是目标契约，不代表当前代码已经全部实现。当前仍使用 UUID Token、Redis Hash 和 `LOGIN_USER_TTL=36000` 分钟；登录写入已用 Lua 原子化，但拦截器续期尚未原子化，登出也尚未实现。
 
 ## 设计选择
 

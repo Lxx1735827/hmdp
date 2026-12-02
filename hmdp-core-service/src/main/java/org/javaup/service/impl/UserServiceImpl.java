@@ -2,8 +2,8 @@ package org.javaup.service.impl;
 
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.bean.copier.CopyOptions;
-import cn.hutool.core.lang.UUID;
 import cn.hutool.core.util.RandomUtil;
+import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import jakarta.annotation.Resource;
 import jakarta.servlet.http.HttpSession;
@@ -15,33 +15,36 @@ import org.javaup.dto.UserDTO;
 import org.javaup.entity.User;
 import org.javaup.entity.UserInfo;
 import org.javaup.entity.UserPhone;
+import org.javaup.exception.AuthenticationServiceUnavailableException;
 import org.javaup.mapper.UserMapper;
 import org.javaup.redis.RedisCache;
 import org.javaup.redis.RedisKeyBuild;
 import org.javaup.service.IUserInfoService;
 import org.javaup.service.IUserPhoneService;
 import org.javaup.service.IUserService;
-import org.javaup.toolkit.SnowflakeIdGenerator;
+import org.javaup.service.impl.LoginCodeService.SendCodeResult;
+import org.javaup.service.impl.LoginCodeService.VerifyCodeResult;
 import org.javaup.utils.RegexUtils;
 import org.javaup.utils.UserHolder;
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.dao.DataAccessException;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.data.redis.connection.BitFieldSubCommands;
 import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.data.redis.core.script.DefaultRedisScript;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
-import static org.javaup.utils.RedisConstants.LOGIN_CODE_KEY;
-import static org.javaup.utils.RedisConstants.LOGIN_CODE_TTL;
 import static org.javaup.utils.RedisConstants.LOGIN_USER_KEY;
 import static org.javaup.utils.RedisConstants.LOGIN_USER_TTL;
 import static org.javaup.utils.RedisConstants.USER_SIGN_KEY;
-import static org.javaup.utils.SystemConstants.USER_NICK_NAME_PREFIX;
 
 /**
  * @program: 黑马点评-plus升级版实战项目。添加 阿星不是程序员 微信，添加时备注 点评 来获取项目的完整资料
@@ -52,11 +55,16 @@ import static org.javaup.utils.SystemConstants.USER_NICK_NAME_PREFIX;
 @Service
 public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IUserService {
 
+    private static final DefaultRedisScript<Long> SAVE_LOGIN_TOKEN_SCRIPT;
+
+    static {
+        SAVE_LOGIN_TOKEN_SCRIPT = new DefaultRedisScript<>();
+        SAVE_LOGIN_TOKEN_SCRIPT.setLocation(new ClassPathResource("lua/save_login_token.lua"));
+        SAVE_LOGIN_TOKEN_SCRIPT.setResultType(Long.class);
+    }
+
     @Resource
     private StringRedisTemplate stringRedisTemplate;
-    
-    @Resource
-    private SnowflakeIdGenerator snowflakeIdGenerator;
     
     @Resource
     private IUserInfoService userInfoService;
@@ -67,8 +75,14 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
     @Resource
     private RedisCache redisCache;
 
+    @Resource
+    private LoginCodeService loginCodeService;
+
+    @Resource
+    private UserRegistrationService userRegistrationService;
+
     @Override
-    public Result<String> sendCode(String phone, HttpSession session) {
+    public Result<String> sendCode(String phone, String clientIp, HttpSession session) {
         // 1.校验手机号
         if (RegexUtils.isPhoneInvalid(phone)) {
             // 2.如果不符合，返回错误信息
@@ -77,8 +91,17 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
         // 3.符合，生成验证码
         String code = RandomUtil.randomNumbers(6);
 
-        // 4.保存验证码到 session
-        stringRedisTemplate.opsForValue().set(LOGIN_CODE_KEY + phone, code, LOGIN_CODE_TTL, TimeUnit.MINUTES);
+        // 4.原子执行发送限流、保存验证码和重置错误次数
+        SendCodeResult sendCodeResult = loginCodeService.sendCode(phone, clientIp, code);
+        if (sendCodeResult == SendCodeResult.PHONE_COOLDOWN) {
+            return Result.fail("验证码发送过于频繁，请60秒后重试");
+        }
+        if (sendCodeResult == SendCodeResult.PHONE_LIMIT) {
+            return Result.fail("该手机号验证码发送次数已达上限，请稍后重试");
+        }
+        if (sendCodeResult == SendCodeResult.IP_LIMIT) {
+            return Result.fail("当前网络验证码发送次数已达上限，请稍后重试");
+        }
 
         // 5.发送验证码
         log.info("发送短信验证码成功，验证码：{}", code);
@@ -87,7 +110,6 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
     }
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
     public Result<String> login(LoginFormDTO loginForm, HttpSession session) {
         // 1.校验手机号
         String phone = loginForm.getPhone();
@@ -95,29 +117,40 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
             // 2.如果不符合，返回错误信息
             return Result.fail("手机号格式错误！");
         }
-        // 3.从redis获取验证码并校验
-        String cacheCode = stringRedisTemplate.opsForValue().get(LOGIN_CODE_KEY + phone);
-        String code = loginForm.getCode();
-        if (cacheCode == null || !cacheCode.equals(code)) {
-            // 不一致，报错
+        if (StrUtil.isBlank(loginForm.getCode())) {
             return Result.fail("验证码错误");
+        }
+        // 3.使用 Lua 原子校验并消费验证码
+        VerifyCodeResult verifyCodeResult = loginCodeService.verifyCode(phone, loginForm.getCode());
+        if (verifyCodeResult == VerifyCodeResult.INVALID) {
+            return Result.fail("验证码错误");
+        }
+        if (verifyCodeResult == VerifyCodeResult.EXPIRED) {
+            return Result.fail("验证码不存在或已过期");
+        }
+        if (verifyCodeResult == VerifyCodeResult.TOO_MANY_ATTEMPTS) {
+            return Result.fail("验证码错误次数过多，请重新获取");
         }
 
         // 4.根据手机号查询用户
-        UserPhone userPhone = userPhoneService.lambdaQuery().eq(UserPhone::getPhone, phone).one();
-
-        User user = null;
+        User user = findUserByPhone(phone);
         // 5.判断用户是否存在
-        if (userPhone == null) {
-            // 6.不存在，创建新用户并保存
-            user = createUserWithPhone(phone);
-        }else {
-            user = lambdaQuery().eq(User::getPhone, userPhone.getPhone()).one();
+        if (user == null) {
+            try {
+                // 独立事务提交完成后，方法才会返回
+                user = userRegistrationService.createUserWithPhone(phone);
+            } catch (DuplicateKeyException exception) {
+                // 并发创建时以数据库中已提交的用户为准
+                user = findUserByPhone(phone);
+                if (user == null) {
+                    throw exception;
+                }
+            }
         }
 
         // 7.保存用户信息到 redis中
         // 7.1.随机生成token，作为登录令牌
-        String token = UUID.randomUUID().toString(true);
+        String token = cn.hutool.core.lang.UUID.randomUUID().toString(true);
         // 7.2.将User对象转为HashMap存储
         UserDTO userDTO = BeanUtil.copyProperties(user, UserDTO.class);
         Map<String, Object> userMap = BeanUtil.beanToMap(userDTO, new HashMap<>(),
@@ -126,13 +159,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
                         .setFieldValueEditor((fieldName, fieldValue) -> fieldValue.toString()));
         // 7.3.存储
         String tokenKey = LOGIN_USER_KEY + token;
-        stringRedisTemplate.opsForHash().putAll(tokenKey, userMap);
-        // 7.4.设置token有效期（按秒设置，避免 Redisson pExpire 递归问题）
-        stringRedisTemplate.expire(
-                tokenKey,
-                TimeUnit.SECONDS.convert(LOGIN_USER_TTL, TimeUnit.MINUTES),
-                TimeUnit.SECONDS
-        );
+        saveLoginToken(tokenKey, userMap);
 
         // 8.返回token
         try {
@@ -201,32 +228,34 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
         return Result.ok(count);
     }
     
-    private User createUserWithPhone(String phone) {
-        // 1.创建用户
-        User user = new User();
-        user.setId(snowflakeIdGenerator.nextId());
-        user.setPhone(phone);
-        user.setNickName(USER_NICK_NAME_PREFIX + RandomUtil.randomString(10));
-        // 2.保存用户
-        save(user);
-        // 3.保存用户信息
-        UserInfo userInfo = new UserInfo();
-        userInfo.setId(snowflakeIdGenerator.nextId());
-        userInfo.setUserId(user.getId());
-        userInfo.setLevel(1);
-        userInfoService.save(userInfo);
-        try {
-            maintainLevelSetMembership(user.getId());
-        } catch (Exception e) {
-            // 忽略异常，避免影响注册逻辑
+    private User findUserByPhone(String phone) {
+        UserPhone userPhone = userPhoneService.lambdaQuery().eq(UserPhone::getPhone, phone).one();
+        if (userPhone == null) {
+            return null;
         }
-        // 4.保存用户手机信息
-        UserPhone userPhone = new UserPhone();
-        userPhone.setId(snowflakeIdGenerator.nextId());
-        userPhone.setUserId(user.getId());
-        userPhone.setPhone(phone);
-        userPhoneService.save(userPhone);
-        return user;
+        return getById(userPhone.getUserId());
+    }
+
+    private void saveLoginToken(String tokenKey, Map<String, Object> userMap) {
+        String[] args = new String[userMap.size() * 2 + 1];
+        args[0] = String.valueOf(TimeUnit.SECONDS.convert(LOGIN_USER_TTL, TimeUnit.MINUTES));
+        int index = 1;
+        for (Map.Entry<String, Object> entry : userMap.entrySet()) {
+            args[index++] = entry.getKey();
+            args[index++] = String.valueOf(entry.getValue());
+        }
+        try {
+            Long result = stringRedisTemplate.execute(
+                    SAVE_LOGIN_TOKEN_SCRIPT,
+                    Collections.singletonList(tokenKey),
+                    args
+            );
+            if (result == null || result != 1L) {
+                throw new AuthenticationServiceUnavailableException("登录服务暂不可用，请稍后重试");
+            }
+        } catch (DataAccessException exception) {
+            throw new AuthenticationServiceUnavailableException("登录服务暂不可用，请稍后重试", exception);
+        }
     }
     
     private void maintainLevelSetMembership(Long userId) {

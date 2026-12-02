@@ -8,6 +8,16 @@ package org.javaup.utils;
 public class RedisConstants {
     public static final String LOGIN_CODE_KEY = "login:code:";
     public static final Long LOGIN_CODE_TTL = 2L;
+    public static final String LOGIN_CODE_COOLDOWN_KEY = "login:code:cooldown:";
+    public static final String LOGIN_CODE_PHONE_LIMIT_KEY = "login:code:send:phone:";
+    public static final String LOGIN_CODE_IP_LIMIT_KEY = "login:code:send:ip:";
+    public static final String LOGIN_CODE_ATTEMPT_KEY = "login:code:attempt:";
+    public static final Long LOGIN_CODE_COOLDOWN_SECONDS = 60L;
+    public static final Long LOGIN_CODE_MAX_SEND_PER_HOUR = 5L;
+    public static final Long LOGIN_CODE_MAX_SEND_PER_IP_PER_HOUR = 20L;
+    public static final Long LOGIN_CODE_SEND_WINDOW_SECONDS = 3600L;
+    public static final Long LOGIN_CODE_MAX_ATTEMPTS = 5L;
+    public static final Long LOGIN_CODE_ATTEMPT_TTL_SECONDS = 120L;
     public static final String LOGIN_USER_KEY = "login:token:";
     public static final Long LOGIN_USER_TTL = 36000L;
 

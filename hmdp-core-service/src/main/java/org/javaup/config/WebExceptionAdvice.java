@@ -1,11 +1,14 @@
 package org.javaup.config;
 
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 import org.javaup.dto.Result;
 import org.javaup.exception.ArgumentError;
+import org.javaup.exception.AuthenticationServiceUnavailableException;
 import org.javaup.exception.HmdpFrameException;
+import org.springframework.http.HttpStatus;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -22,6 +25,21 @@ import java.util.stream.Collectors;
 @Slf4j
 @RestControllerAdvice
 public class WebExceptionAdvice {
+
+    /**
+     * 认证依赖的 Redis 等基础设施不可用。
+     */
+    @ExceptionHandler(value = AuthenticationServiceUnavailableException.class)
+    public Result<String> authenticationServiceUnavailableHandler(
+            HttpServletRequest request,
+            HttpServletResponse response,
+            AuthenticationServiceUnavailableException exception) {
+        response.setStatus(HttpStatus.SERVICE_UNAVAILABLE.value());
+        log.error("认证服务不可用 错误信息 : {} method : {} url : {} query : {} ",
+                exception.getMessage(), request.getMethod(), getRequestUrl(request),
+                getRequestQuery(request), exception);
+        return Result.fail(exception.getMessage());
+    }
     
     /**
      * 业务异常
