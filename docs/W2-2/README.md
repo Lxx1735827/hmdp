@@ -20,6 +20,7 @@
 |---|---|
 | [access-matrix.md](access-matrix.md) | 当前 Controller 全部路由的访问级别、公开白名单和例外说明 |
 | [token-contract.md](token-contract.md) | Token 格式、Redis Key 与 Value、请求头、TTL、续期、注销和响应契约 |
+| [interview-qa.md](interview-qa.md) | 登录鉴权逻辑总结与 108 道面试问答 |
 
 ## 验收对照
 
