@@ -10,7 +10,7 @@
 
 | 能力 | 当前实现 | 结果 |
 |---|---|---|
-| 登录事务边界 | `UserServiceImpl.login()` 不再持有数据库事务；新用户由 `UserRegistrationService.createUserWithPhone()` 在独立事务中创建 | 已实现 |
+| 登录事务边界 | `UserServiceImpl.login()` 不再持有数据库事务；新用户由 `IUserRegistrationService.createUserWithPhone()` 的实现类在独立事务中创建 | 已实现 |
 | MySQL 与 Redis 顺序 | 用户创建事务先提交，提交成功后才生成 Token 并写 Redis | 已实现 |
 | Redis 写入失败 | 不回滚已经提交的 MySQL 用户，转换为 HTTP 503，让用户重新获取验证码后重试 | 已实现 |
 | 登录 Token 写入原子性 | `save_login_token.lua` 原子执行 `DEL + HSET + EXPIRE` | 已实现 |
@@ -38,7 +38,7 @@
 关键约定：
 
 1. `UserServiceImpl.login()` 不开启外层数据库事务，避免把 Redis 操作包进数据库长事务。
-2. `UserRegistrationService.createUserWithPhone()` 只负责 MySQL 用户、用户信息、手机号关联的原子创建。
+2. `IUserRegistrationService.createUserWithPhone()` 的实现只负责 MySQL 用户、用户信息、手机号关联的原子创建。
 3. MySQL 提交成功但 Redis 写入失败时，已经创建的用户不删除、不回滚，接口返回 HTTP 503。
 4. 客户端重试登录时需要重新获取验证码，因为旧验证码在进入用户查询前已经被一次性消费。
 5. 并发创建同一手机号时，数据库唯一索引负责最终裁决，应用层捕获 `DuplicateKeyException` 后重新查询。
@@ -81,8 +81,10 @@
 |---|---|
 | [UserController.java](../../hmdp-core-service/src/main/java/org/javaup/controller/UserController.java) | 接收发送验证码、登录和用户信息请求 |
 | [UserServiceImpl.java](../../hmdp-core-service/src/main/java/org/javaup/service/impl/UserServiceImpl.java) | 登录编排、Token 生成和写入 |
-| [UserRegistrationService.java](../../hmdp-core-service/src/main/java/org/javaup/service/impl/UserRegistrationService.java) | 独立事务创建用户 |
-| [LoginCodeService.java](../../hmdp-core-service/src/main/java/org/javaup/service/impl/LoginCodeService.java) | 执行验证码 Lua 脚本并映射结果 |
+| [IUserRegistrationService.java](../../hmdp-core-service/src/main/java/org/javaup/service/IUserRegistrationService.java) | 用户注册服务接口 |
+| [UserRegistrationServiceImpl.java](../../hmdp-core-service/src/main/java/org/javaup/service/impl/UserRegistrationServiceImpl.java) | 独立事务创建用户 |
+| [ILoginCodeService.java](../../hmdp-core-service/src/main/java/org/javaup/service/ILoginCodeService.java) | 验证码服务接口及结果枚举 |
+| [LoginCodeServiceImpl.java](../../hmdp-core-service/src/main/java/org/javaup/service/impl/LoginCodeServiceImpl.java) | 执行验证码 Lua 脚本并映射结果 |
 | [send_login_code.lua](../../hmdp-core-service/src/main/resources/lua/send_login_code.lua) | 验证码发送限流、保存和错误次数重置 |
 | [verify_login_code.lua](../../hmdp-core-service/src/main/resources/lua/verify_login_code.lua) | 验证码原子比较、失败计数和一次性删除 |
 | [save_login_token.lua](../../hmdp-core-service/src/main/resources/lua/save_login_token.lua) | 登录 Token Hash 与 TTL 原子写入 |

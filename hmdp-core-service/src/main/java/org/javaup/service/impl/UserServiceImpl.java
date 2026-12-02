@@ -22,8 +22,10 @@ import org.javaup.redis.RedisKeyBuild;
 import org.javaup.service.IUserInfoService;
 import org.javaup.service.IUserPhoneService;
 import org.javaup.service.IUserService;
-import org.javaup.service.impl.LoginCodeService.SendCodeResult;
-import org.javaup.service.impl.LoginCodeService.VerifyCodeResult;
+import org.javaup.service.ILoginCodeService;
+import org.javaup.service.ILoginCodeService.SendCodeResult;
+import org.javaup.service.ILoginCodeService.VerifyCodeResult;
+import org.javaup.service.IUserRegistrationService;
 import org.javaup.utils.RegexUtils;
 import org.javaup.utils.UserHolder;
 import org.springframework.core.io.ClassPathResource;
@@ -76,10 +78,10 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
     private RedisCache redisCache;
 
     @Resource
-    private LoginCodeService loginCodeService;
+    private ILoginCodeService loginCodeService;
 
     @Resource
-    private UserRegistrationService userRegistrationService;
+    private IUserRegistrationService userRegistrationService;
 
     @Override
     public Result<String> sendCode(String phone, String clientIp, HttpSession session) {

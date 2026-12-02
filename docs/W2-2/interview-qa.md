@@ -103,7 +103,7 @@ authorization: {token}
 
 ### 9. 为什么登录编排方法不能把整段逻辑包在一个数据库事务里？
 
-答：新用户登录确实需要把 `tb_user`、`tb_user_info` 和 `tb_user_phone` 的写入放在同一个数据库事务中，但登录编排还包括 Redis 验证码、Token 写入和等级集合维护。如果给 `login()` 加 `@Transactional`，Redis 操作会落在数据库事务提交之前，可能出现 MySQL 后续回滚、Redis 已经留下 Token 的不一致。因此当前做法是 `login()` 不持有事务，只把用户创建拆到 `UserRegistrationService.createUserWithPhone()`，由独立事务保证三条用户数据原子写入。
+答：新用户登录确实需要把 `tb_user`、`tb_user_info` 和 `tb_user_phone` 的写入放在同一个数据库事务中，但登录编排还包括 Redis 验证码、Token 写入和等级集合维护。如果给 `login()` 加 `@Transactional`，Redis 操作会落在数据库事务提交之前，可能出现 MySQL 后续回滚、Redis 已经留下 Token 的不一致。因此当前做法是 `login()` 不持有事务，只把用户创建拆到 `IUserRegistrationService.createUserWithPhone()`，由独立事务保证三条用户数据原子写入。
 
 ### 10. Redis 写入也会跟着数据库事务回滚吗？
 
