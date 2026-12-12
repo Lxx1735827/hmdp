@@ -1,0 +1,9 @@
+timeStamp,elapsed,label,responseCode,responseMessage,threadName,dataType,success,failureMessage,bytes,sentBytes,grpThreads,allThreads,URL,Latency,IdleTime,Connect
+1797082869793,45,Get One-Time Seckill Token,200,,One User Per Seckill Request 1-4,text,true,,256,271,4,4,http://localhost:8085/voucher-order/seckill/token/999999999999999999,44,0,25
+1797082869793,45,Get One-Time Seckill Token,200,,One User Per Seckill Request 1-2,text,true,,256,271,4,4,http://localhost:8085/voucher-order/seckill/token/999999999999999999,44,0,25
+1797082869793,45,Get One-Time Seckill Token,200,,One User Per Seckill Request 1-1,text,true,,256,268,4,4,http://localhost:8085/voucher-order/seckill/token/999999999999999999,44,0,25
+1797082869793,45,Get One-Time Seckill Token,200,,One User Per Seckill Request 1-3,text,true,,256,270,4,4,http://localhost:8085/voucher-order/seckill/token/999999999999999999,44,0,25
+1797082869881,36,Place Seckill Order,200,,One User Per Seckill Request 1-1,text,true,,258,391,4,4,http://localhost:8085/voucher-order/seckill/999999999999999999?accessToken=6c78bb005ff14927a7fda7d25821aec0,36,0,0
+1797082869881,36,Place Seckill Order,200,,One User Per Seckill Request 1-2,text,true,,258,394,4,4,http://localhost:8085/voucher-order/seckill/999999999999999999?accessToken=d37c92c2292e464aae57be83ea0cd9ff,35,0,0
+1797082869881,34,Place Seckill Order,200,,One User Per Seckill Request 1-4,text,true,,258,394,4,4,http://localhost:8085/voucher-order/seckill/999999999999999999?accessToken=d8bdf111e34d4eb8bd9e90f90c2255e0,34,0,0
+1797082869881,34,Place Seckill Order,200,,One User Per Seckill Request 1-3,text,true,,258,393,4,4,http://localhost:8085/voucher-order/seckill/999999999999999999?accessToken=3d6c7fb1daf34f8d8d3f9c6cbcd1c9b0,34,0,0

@@ -1,0 +1,50 @@
+{
+  "Total" : {
+    "transaction" : "Total",
+    "sampleCount" : 8,
+    "errorCount" : 0,
+    "errorPct" : 0.0,
+    "meanResTime" : 40.0,
+    "medianResTime" : 40.5,
+    "minResTime" : 34.0,
+    "maxResTime" : 45.0,
+    "pct1ResTime" : 45.0,
+    "pct2ResTime" : 45.0,
+    "pct3ResTime" : 45.0,
+    "throughput" : 64.51612903225806,
+    "receivedKBytesPerSec" : 16.19203629032258,
+    "sentKBytesPerSec" : 20.885836693548388
+  },
+  "Get One-Time Seckill Token" : {
+    "transaction" : "Get One-Time Seckill Token",
+    "sampleCount" : 4,
+    "errorCount" : 0,
+    "errorPct" : 0.0,
+    "meanResTime" : 45.0,
+    "medianResTime" : 45.0,
+    "minResTime" : 45.0,
+    "maxResTime" : 45.0,
+    "pct1ResTime" : 45.0,
+    "pct2ResTime" : 45.0,
+    "pct3ResTime" : 45.0,
+    "throughput" : 88.88888888888889,
+    "receivedKBytesPerSec" : 22.22222222222222,
+    "sentKBytesPerSec" : 23.4375
+  },
+  "Place Seckill Order" : {
+    "transaction" : "Place Seckill Order",
+    "sampleCount" : 4,
+    "errorCount" : 0,
+    "errorPct" : 0.0,
+    "meanResTime" : 35.0,
+    "medianResTime" : 35.0,
+    "minResTime" : 34.0,
+    "maxResTime" : 36.0,
+    "pct1ResTime" : 36.0,
+    "pct2ResTime" : 36.0,
+    "pct3ResTime" : 36.0,
+    "throughput" : 111.1111111111111,
+    "receivedKBytesPerSec" : 27.994791666666668,
+    "sentKBytesPerSec" : 42.64322916666667
+  }
+}

@@ -1,0 +1,692 @@
+{
+  "info": {
+    "_postman_id": "7f6b58b8-1cc8-4cf9-a8ca-73d70ccf7832",
+    "name": "HMDP Plus 秒杀并发测试",
+    "description": "配套数据文件：perf-data/users.csv（1000 个测试用户）。\n\n推荐顺序：\n1. 服务以 perf profile 启动后，运行“00 准备与环境检查 / 批量准备测试用户”一次。\n2. 功能验证：Collection Runner 选择“01 完整链路”，导入 users.csv 后运行少量迭代。\n3. 并发验证：Postman Performance 选择“01 完整链路”，每个虚拟用户依次领取令牌并下单。\n4. 只测下单：选择“02 仅下单”，预请求脚本会先为当前用户领取令牌。\n\nsimulateIp=true 时，脚本按 phone 生成稳定的 X-Forwarded-For。当前服务会优先信任该请求头，因此单台电脑也能让不同用户使用不同测试 IP。生产环境必须由可信网关覆盖该请求头，不能直接信任客户端传入值。",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "00 准备与环境检查",
+      "description": "先确认服务和优惠券状态。“批量准备测试用户”只有在 perf profile 下才可用，并且每次执行都会重写 CSV。",
+      "item": [
+        {
+          "name": "服务健康检查",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 状态码为 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const body = pm.response.json();",
+                  "pm.test('服务状态为 UP', function () {",
+                  "    pm.expect(body.status).to.eql('UP');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/actuator/health",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "actuator",
+                "health"
+              ]
+            }
+          }
+        },
+        {
+          "name": "检查秒杀券",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 状态码为 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const body = pm.response.json();",
+                  "pm.test('秒杀券存在且可查询', function () {",
+                  "    pm.expect(body.success).to.eql(true);",
+                  "    pm.expect(body.data).to.be.an('object');",
+                  "    pm.expect(String(body.data.voucherId)).to.eql(String(pm.variables.get('voucherId')));",
+                  "});",
+                  "",
+                  "if (body.success && body.data) {",
+                  "    console.log('voucherId=' + body.data.voucherId",
+                  "        + ', initStock=' + body.data.initStock",
+                  "        + ', allowedLevels=' + body.data.allowedLevels",
+                  "        + ', minLevel=' + body.data.minLevel);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "authorization",
+                "value": "{{smokeLoginToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"voucherId\": {{voucherId}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/voucher/get",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "voucher",
+                "get"
+              ]
+            }
+          }
+        },
+        {
+          "name": "批量准备测试用户",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 状态码为 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const body = pm.response.json();",
+                  "pm.test('用户池准备成功', function () {",
+                  "    pm.expect(body.success).to.eql(true);",
+                  "    pm.expect(body.data).to.be.an('object');",
+                  "    pm.expect(Number(body.data.exported)).to.eql(Number(pm.variables.get('userCount')));",
+                  "});",
+                  "",
+                  "if (body.success && body.data) {",
+                  "    console.log('created=' + body.data.created",
+                  "        + ', reused=' + body.data.reused",
+                  "        + ', exported=' + body.data.exported",
+                  "        + ', file=' + body.data.outputFile",
+                  "        + ', tokenTtlSeconds=' + body.data.tokenTtlSeconds);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/perf/users/prepare?count={{userCount}}&startIndex={{startIndex}}&phonePrefix={{phonePrefix}}&level={{userLevel}}&outputFile={{usersOutputFile}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "perf",
+                "users",
+                "prepare"
+              ],
+              "query": [
+                {
+                  "key": "count",
+                  "value": "{{userCount}}"
+                },
+                {
+                  "key": "startIndex",
+                  "value": "{{startIndex}}"
+                },
+                {
+                  "key": "phonePrefix",
+                  "value": "{{phonePrefix}}"
+                },
+                {
+                  "key": "level",
+                  "value": "{{userLevel}}"
+                },
+                {
+                  "key": "outputFile",
+                  "value": "{{usersOutputFile}}"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "01 完整链路",
+      "description": "必须导入 users.csv。每个迭代为一个用户：先领取秒杀访问令牌，再使用该令牌下单。适合 Collection Runner 和 Postman Performance。",
+      "item": [
+        {
+          "name": "领取秒杀访问令牌",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function stableIp(id) {",
+                  "    let hash = 2166136261;",
+                  "    for (let i = 0; i < id.length; i++) {",
+                  "        hash ^= id.charCodeAt(i);",
+                  "        hash = Math.imul(hash, 16777619);",
+                  "    }",
+                  "    const second = (hash >>> 16) & 255;",
+                  "    const third = (hash >>> 8) & 255;",
+                  "    const fourth = (hash & 254) + 1;",
+                  "    return `10.${second}.${third}.${fourth}`;",
+                  "}",
+                  "",
+                  "const userId = String(pm.iterationData.get('userId') || '');",
+                  "const phone = String(pm.iterationData.get('phone') || '');",
+                  "const loginToken = String(pm.iterationData.get('loginToken') || '');",
+                  "if (!phone || !loginToken) {",
+                  "    throw new Error('请在 Runner 或 Performance 中导入 perf-data/users.csv');",
+                  "}",
+                  "",
+                  "pm.variables.set('currentUserId', userId);",
+                  "pm.variables.set('currentUserKey', phone);",
+                  "const simulateIp = String(pm.variables.get('simulateIp') || 'true').toLowerCase() === 'true';",
+                  "pm.variables.set('perfIp', simulateIp ? stableIp(phone) : '');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 状态码为 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const body = pm.response.json();",
+                  "const userId = String(pm.variables.get('currentUserId'));",
+                  "const userKey = String(pm.variables.get('currentUserKey'));",
+                  "pm.test('访问令牌领取成功', function () {",
+                  "    pm.expect(body.success).to.eql(true);",
+                  "    pm.expect(body.data).to.be.a('string').and.not.empty;",
+                  "});",
+                  "",
+                  "if (body.success && body.data) {",
+                  "    pm.collectionVariables.set('accessToken_' + userKey, body.data);",
+                  "} else {",
+                  "    console.log('领取令牌失败: userId=' + userId + ', errorMsg=' + body.errorMsg);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "authorization",
+                "value": "{{loginToken}}"
+              },
+              {
+                "key": "X-Forwarded-For",
+                "value": "{{perfIp}}"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/voucher-order/seckill/token/{{voucherId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "voucher-order",
+                "seckill",
+                "token",
+                "{{voucherId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "秒杀下单",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function stableIp(id) {",
+                  "    let hash = 2166136261;",
+                  "    for (let i = 0; i < id.length; i++) {",
+                  "        hash ^= id.charCodeAt(i);",
+                  "        hash = Math.imul(hash, 16777619);",
+                  "    }",
+                  "    const second = (hash >>> 16) & 255;",
+                  "    const third = (hash >>> 8) & 255;",
+                  "    const fourth = (hash & 254) + 1;",
+                  "    return `10.${second}.${third}.${fourth}`;",
+                  "}",
+                  "",
+                  "const phone = String(pm.iterationData.get('phone') || pm.variables.get('currentUserKey') || '');",
+                  "const simulateIp = String(pm.variables.get('simulateIp') || 'true').toLowerCase() === 'true';",
+                  "pm.variables.set('perfIp', simulateIp && phone ? stableIp(phone) : '');",
+                  "",
+                  "const accessToken = pm.collectionVariables.get('accessToken_' + phone);",
+                  "if (!accessToken) {",
+                  "    throw new Error('手机号 ' + phone + ' 没有访问令牌，请先执行“领取秒杀访问令牌”');",
+                  "}",
+                  "pm.variables.set('accessToken', accessToken);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 状态码为 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const body = pm.response.json();",
+                  "const userId = String(pm.iterationData.get('userId') || pm.variables.get('currentUserId') || '');",
+                  "const phone = String(pm.iterationData.get('phone') || pm.variables.get('currentUserKey') || '');",
+                  "pm.test('响应结构正常', function () {",
+                  "    pm.expect(body).to.have.property('success');",
+                  "    pm.expect(body).to.have.property('errorMsg');",
+                  "});",
+                  "",
+                  "if (body.success) {",
+                  "    pm.test('下单成功并返回订单 ID', function () {",
+                  "        pm.expect(body.data).to.not.be.null;",
+                  "    });",
+                  "    pm.collectionVariables.set('lastOrderId', String(body.data));",
+                  "} else {",
+                  "    const message = String(body.errorMsg || '');",
+                  "    console.log('秒杀业务失败: userId=' + userId + ', errorMsg=' + message);",
+                  "    pm.test('未出现令牌校验失败', function () {",
+                  "        pm.expect(message).to.not.include('令牌校验失败');",
+                  "    });",
+                  "    pm.test('未出现限流', function () {",
+                  "        pm.expect(message).to.not.include('限流');",
+                  "        pm.expect(message).to.not.include('操作频繁');",
+                  "    });",
+                  "    pm.collectionVariables.set('lastErrorMsg', message);",
+                  "}",
+                  "",
+                  "pm.collectionVariables.unset('accessToken_' + phone);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "authorization",
+                "value": "{{loginToken}}"
+              },
+              {
+                "key": "X-Forwarded-For",
+                "value": "{{perfIp}}"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/voucher-order/seckill/{{voucherId}}?accessToken={{accessToken}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "voucher-order",
+                "seckill",
+                "{{voucherId}}"
+              ],
+              "query": [
+                {
+                  "key": "accessToken",
+                  "value": "{{accessToken}}"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 仅下单",
+      "description": "适合只压测下单接口。预请求脚本先为当前 CSV 用户领取访问令牌，再把令牌放入当前请求的局部变量。必须导入 users.csv。",
+      "item": [
+        {
+          "name": "领取令牌并秒杀下单",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function stableIp(id) {",
+                  "    let hash = 2166136261;",
+                  "    for (let i = 0; i < id.length; i++) {",
+                  "        hash ^= id.charCodeAt(i);",
+                  "        hash = Math.imul(hash, 16777619);",
+                  "    }",
+                  "    const second = (hash >>> 16) & 255;",
+                  "    const third = (hash >>> 8) & 255;",
+                  "    const fourth = (hash & 254) + 1;",
+                  "    return `10.${second}.${third}.${fourth}`;",
+                  "}",
+                  "",
+                  "const userId = String(pm.iterationData.get('userId') || '');",
+                  "const phone = String(pm.iterationData.get('phone') || '');",
+                  "const loginToken = String(pm.iterationData.get('loginToken') || '');",
+                  "if (!phone || !loginToken) {",
+                  "    throw new Error('请在 Runner 或 Performance 中导入 perf-data/users.csv');",
+                  "}",
+                  "",
+                  "const simulateIp = String(pm.variables.get('simulateIp') || 'true').toLowerCase() === 'true';",
+                  "const perfIp = simulateIp ? stableIp(phone) : '';",
+                  "const baseUrl = String(pm.variables.get('baseUrl') || 'http://localhost:8085').replace(/\\/$/, '');",
+                  "const voucherId = String(pm.variables.get('voucherId'));",
+                  "pm.variables.set('perfIp', perfIp);",
+                  "pm.variables.set('accessToken', '');",
+                  "",
+                  "const headers = {",
+                  "    'authorization': loginToken,",
+                  "    'Accept': 'application/json'",
+                  "};",
+                  "if (perfIp) {",
+                  "    headers['X-Forwarded-For'] = perfIp;",
+                  "}",
+                  "",
+                  "pm.sendRequest({",
+                  "    url: `${baseUrl}/voucher-order/seckill/token/${voucherId}`,",
+                  "    method: 'GET',",
+                  "    header: headers,",
+                  "    timeout: 10000",
+                  "}, function (error, response) {",
+                  "    if (error) {",
+                  "        console.error('领取令牌失败: ' + error.message);",
+                  "        return;",
+                  "    }",
+                  "    if (response.code !== 200) {",
+                  "        console.error('领取令牌 HTTP 状态异常: ' + response.code);",
+                  "        return;",
+                  "    }",
+                  "    const body = response.json();",
+                  "    if (!body.success || !body.data) {",
+                  "        console.error('领取令牌业务失败: ' + body.errorMsg);",
+                  "        return;",
+                  "    }",
+                  "    pm.variables.set('accessToken', body.data);",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 状态码为 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const body = pm.response.json();",
+                  "pm.test('响应结构正常', function () {",
+                  "    pm.expect(body).to.have.property('success');",
+                  "    pm.expect(body).to.have.property('errorMsg');",
+                  "});",
+                  "",
+                  "if (body.success) {",
+                  "    pm.test('下单成功并返回订单 ID', function () {",
+                  "        pm.expect(body.data).to.not.be.null;",
+                  "    });",
+                  "} else {",
+                  "    const message = String(body.errorMsg || '');",
+                  "    console.log('秒杀业务失败: userId=' + pm.iterationData.get('userId') + ', errorMsg=' + message);",
+                  "    pm.test('请求未丢失访问令牌', function () {",
+                  "        pm.expect(message).to.not.include('令牌校验失败');",
+                  "    });",
+                  "    pm.test('未出现限流', function () {",
+                  "        pm.expect(message).to.not.include('限流');",
+                  "        pm.expect(message).to.not.include('操作频繁');",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "authorization",
+                "value": "{{loginToken}}"
+              },
+              {
+                "key": "X-Forwarded-For",
+                "value": "{{perfIp}}"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/voucher-order/seckill/{{voucherId}}?accessToken={{accessToken}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "voucher-order",
+                "seckill",
+                "{{voucherId}}"
+              ],
+              "query": [
+                {
+                  "key": "accessToken",
+                  "value": "{{accessToken}}"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 库存同步",
+      "description": "仅当 Redis 中没有 seckill:stock:{voucherId} 时使用。先临时把初始化库存改为 101，再改回 100，净变化为 0，同时触发 Redis 库存同步。",
+      "item": [
+        {
+          "name": "库存同步步骤1-临时改为101",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 状态码为 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('库存调整成功', function () {",
+                  "    pm.expect(pm.response.json().success).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"voucherId\": {{voucherId}},\n  \"initStock\": 101\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/voucher/update/seckill/stock",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "voucher",
+                "update",
+                "seckill",
+                "stock"
+              ]
+            }
+          }
+        },
+        {
+          "name": "库存同步步骤2-恢复为100",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 状态码为 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('库存调整成功', function () {",
+                  "    pm.expect(pm.response.json().success).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"voucherId\": {{voucherId}},\n  \"initStock\": 100\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/voucher/update/seckill/stock",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "voucher",
+                "update",
+                "seckill",
+                "stock"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8085"
+    },
+    {
+      "key": "voucherId",
+      "value": "202612120000000001"
+    },
+    {
+      "key": "simulateIp",
+      "value": "true"
+    },
+    {
+      "key": "smokeLoginToken",
+      "value": ""
+    },
+    {
+      "key": "userCount",
+      "value": "1000"
+    },
+    {
+      "key": "startIndex",
+      "value": "1"
+    },
+    {
+      "key": "phonePrefix",
+      "value": "1998"
+    },
+    {
+      "key": "userLevel",
+      "value": "1"
+    },
+    {
+      "key": "usersOutputFile",
+      "value": "perf-data/users.csv"
+    },
+    {
+      "key": "perfIp",
+      "value": ""
+    },
+    {
+      "key": "accessToken",
+      "value": ""
+    },
+    {
+      "key": "lastOrderId",
+      "value": ""
+    },
+    {
+      "key": "lastErrorMsg",
+      "value": ""
+    }
+  ]
+}
